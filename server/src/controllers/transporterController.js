@@ -6,7 +6,7 @@ const { validateOptionalEmail } = require('../utils/credentials');
 const auditService = require('../services/auditService');
 const imageService = require('../services/imageService');
 const { ROLES, AUDIT_ACTIONS, SOCKET_EVENTS } = require('../config/constants');
-const { emitToAdmins } = require('../config/socket');
+const { emitToAdmins, emitToUser } = require('../config/socket');
 
 // GET /transporters
 // Same visibility rule as trucks: managers see APPROVED transporters usable
@@ -147,6 +147,7 @@ const approveTransporter = asyncHandler(async (req, res) => {
   });
 
   emitToAdmins(SOCKET_EVENTS.TRANSPORTER_APPROVED, { transporterId: transporter._id, name: transporter.name });
+  emitToUser(transporter.createdBy, SOCKET_EVENTS.TRANSPORTER_APPROVED, { transporterId: transporter._id, name: transporter.name });
 
   res.json({ success: true, message: 'Driver approved successfully', data: transporter });
 });
@@ -172,6 +173,7 @@ const deleteTransporter = asyncHandler(async (req, res) => {
 
   if (wasPending) {
     emitToAdmins(SOCKET_EVENTS.TRANSPORTER_REJECTED, { transporterId: transporter._id, name: transporter.name });
+    emitToUser(transporter.createdBy, SOCKET_EVENTS.TRANSPORTER_REJECTED, { transporterId: transporter._id, name: transporter.name });
   }
 
   res.json({ success: true, message: 'Driver deleted successfully' });

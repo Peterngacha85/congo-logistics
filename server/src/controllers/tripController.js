@@ -236,6 +236,7 @@ const createTrip = asyncHandler(async (req, res) => {
   });
 
   emitToAdminsAndBranch(trip.branchId, SOCKET_EVENTS.TRIP_CREATED, {
+    actorId: req.user.userId,
     tripId: trip._id,
     tripNumber: trip.tripNumber,
     branchId: trip.branchId
@@ -416,6 +417,7 @@ const updateStatus = asyncHandler(async (req, res) => {
   });
 
   emitToAdminsAndBranch(trip.branchId, SOCKET_EVENTS.TRIP_STATUS_CHANGED, {
+    actorId: req.user.userId,
     tripId: trip._id,
     tripNumber: trip.tripNumber,
     branchId: trip.branchId,
@@ -506,6 +508,7 @@ const approveTrip = asyncHandler(async (req, res) => {
   });
 
   emitToAdminsAndBranch(trip.branchId, SOCKET_EVENTS.TRIP_INVOICED, {
+    actorId: req.user.userId,
     tripId: trip._id,
     tripNumber: trip.tripNumber,
     branchId: trip.branchId,
@@ -614,6 +617,7 @@ const markAsPaid = asyncHandler(async (req, res) => {
   });
 
   emitToAdminsAndBranch(trip.branchId, SOCKET_EVENTS.TRIP_PAID, {
+    actorId: req.user.userId,
     tripId: trip._id,
     tripNumber: trip.tripNumber,
     branchId: trip.branchId

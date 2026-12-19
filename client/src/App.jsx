@@ -4,6 +4,7 @@ import { NotificationProvider } from './context/NotificationContext'
 import { SocketProvider } from './context/SocketContext'
 import { ProtectedRoute } from './components/Auth/ProtectedRoute'
 import ErrorBoundary from './components/Common/ErrorBoundary'
+import LiveAlerts from './components/Common/LiveAlerts'
 import ServerWakeNotice from './components/Common/ServerWakeNotice'
 import Layout from './components/Common/Layout'
 import { ROLES } from './utils/constants'
@@ -36,6 +37,7 @@ export default function App() {
       <NotificationProvider>
         <AuthProvider>
           <SocketProvider>
+            <LiveAlerts />
             <BrowserRouter>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />

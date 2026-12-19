@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useNotification } from '../../hooks/useNotification'
 import Button from './Button'
 import Modal from './Modal'
+import SoundToggle from './SoundToggle'
 import Avatar from '../Images/Avatar'
 import ImageGallery from '../Images/ImageGallery'
 
@@ -29,6 +30,7 @@ export default function Header() {
           </div>
         </div>
         <div className="flex items-center gap-4">
+          <SoundToggle />
           <div className="text-right">
             <p className="text-sm font-medium text-white">
               {user?.firstName} {user?.lastName}

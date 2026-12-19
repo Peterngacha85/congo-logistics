@@ -5,7 +5,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const auditService = require('../services/auditService');
 const imageService = require('../services/imageService');
 const { ROLES, AUDIT_ACTIONS, SOCKET_EVENTS } = require('../config/constants');
-const { emitToAdmins } = require('../config/socket');
+const { emitToAdmins, emitToUser } = require('../config/socket');
 
 // GET /trucks
 // Branch managers see: APPROVED trucks usable by their branch (branchId
@@ -153,6 +153,7 @@ const approveTruck = asyncHandler(async (req, res) => {
   });
 
   emitToAdmins(SOCKET_EVENTS.TRUCK_APPROVED, { truckId: truck._id, truckNumber: truck.truckNumber });
+  emitToUser(truck.createdBy, SOCKET_EVENTS.TRUCK_APPROVED, { truckId: truck._id, truckNumber: truck.truckNumber });
 
   res.json({ success: true, message: 'Truck approved successfully', data: truck });
 });
@@ -179,6 +180,7 @@ const deleteTruck = asyncHandler(async (req, res) => {
 
   if (wasPending) {
     emitToAdmins(SOCKET_EVENTS.TRUCK_REJECTED, { truckId: truck._id, truckNumber: truck.truckNumber });
+    emitToUser(truck.createdBy, SOCKET_EVENTS.TRUCK_REJECTED, { truckId: truck._id, truckNumber: truck.truckNumber });
   }
 
   res.json({ success: true, message: 'Truck deleted successfully' });

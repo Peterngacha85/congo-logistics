@@ -89,10 +89,7 @@ export default function AdminUsersPage() {
       .finally(() => setIsLoading(false))
   }
 
-  useSocketEvent(SOCKET_EVENTS.MANAGER_REGISTERED, (payload) => {
-    showNotification(`${payload.name} just registered and is awaiting approval`, 'info')
-    fetchData(false)
-  })
+  useSocketEvent(SOCKET_EVENTS.MANAGER_REGISTERED, () => fetchData(false))
   useSocketEvent(SOCKET_EVENTS.MANAGER_APPROVED, () => fetchData(false))
   useSocketEvent(SOCKET_EVENTS.MANAGER_REJECTED, () => fetchData(false))
 
