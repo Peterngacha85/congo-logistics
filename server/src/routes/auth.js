@@ -1,18 +1,13 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const authController = require('../controllers/authController');
+const { createLoginLimiter } = require('../middleware/rateLimiters');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { ROLES } = require('../config/constants');
 
 const router = express.Router();
 
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many login attempts. Try again later.' } }
-});
+const loginLimiter = createLoginLimiter();
 
 const signupLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

@@ -1,5 +1,18 @@
 import { createContext, useCallback, useEffect, useState } from 'react'
 import { authService } from '../services/authService'
+import { isServerUnavailable } from '../services/api'
+
+// Retries while the server is still starting, so that isn't mistaken for being logged out.
+async function fetchCurrentUser(retries = 3) {
+  try {
+    const { data } = await authService.me()
+    return data.user
+  } catch (err) {
+    if (retries === 0 || !isServerUnavailable(err)) throw err
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+    return fetchCurrentUser(retries - 1)
+  }
+}
 
 export const AuthContext = createContext(null)
 
@@ -10,8 +23,7 @@ export function AuthProvider({ children }) {
 
   const loadCurrentUser = useCallback(async () => {
     try {
-      const { data } = await authService.me()
-      setUser(data.user)
+      setUser(await fetchCurrentUser())
     } catch {
       setUser(null)
     } finally {

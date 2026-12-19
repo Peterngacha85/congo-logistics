@@ -3,10 +3,10 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
-const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
 const path = require('path');
 
+const { apiLimiter } = require('./middleware/rateLimiters');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const authRoutes = require('./routes/auth');
@@ -41,15 +41,11 @@ function createApp() {
     app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
   }
 
-  app.use(
-    '/api/v1',
-    rateLimit({
-      windowMs: 15 * 60 * 1000,
-      max: 1000,
-      standardHeaders: true,
-      legacyHeaders: false
-    })
-  );
+  app.use('/api/v1', apiLimiter, (req, res, next) => {
+    // Responses are per-user: never let a CDN or shared cache store them.
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
 
   app.get('/health', async (req, res) => {
     const dbState = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { requestFinished, requestStarted } from './serverStatus'
 
 // In production the API is served from the same origin as this app.
 export const API_URL =
@@ -8,6 +9,24 @@ const api = axios.create({
   baseURL: API_URL,
   withCredentials: true
 })
+
+// 502-504 come from the host while the server is still starting, not from the app.
+export const isServerUnavailable = (error) => !error.response || [502, 503, 504].includes(error.response.status)
+
+api.interceptors.request.use((config) => {
+  requestStarted()
+  return config
+})
+api.interceptors.response.use(
+  (response) => {
+    requestFinished(true)
+    return response
+  },
+  (error) => {
+    requestFinished(!isServerUnavailable(error))
+    return Promise.reject(error)
+  }
+)
 
 let isRefreshing = false
 let pendingQueue = []
