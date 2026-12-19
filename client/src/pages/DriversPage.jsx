@@ -9,6 +9,7 @@ import Button from '../components/Common/Button'
 import Modal from '../components/Common/Modal'
 import Badge from '../components/Common/Badge'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
+import ImageGallery from '../components/Images/ImageGallery'
 import QuickAddDriverModal from '../components/Trips/QuickAddDriverModal'
 
 function PendingDriverRow({ driver, onApprove, onReject }) {
@@ -50,6 +51,7 @@ export default function DriversPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [photosFor, setPhotosFor] = useState(null)
   const { showNotification } = useNotification()
 
   const { register, handleSubmit, reset } = useForm()
@@ -161,7 +163,7 @@ export default function DriversPage() {
                 <th className="px-4 py-3 font-medium">Phone</th>
                 <th className="px-4 py-3 font-medium">License #</th>
                 <th className="px-4 py-3 font-medium">Approval</th>
-                {isAdmin && <th className="px-4 py-3 font-medium"></th>}
+                <th className="px-4 py-3 font-medium"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -181,19 +183,28 @@ export default function DriversPage() {
                       {d.approvalStatus === 'PENDING_APPROVAL' ? 'Pending Approval' : 'Approved'}
                     </Badge>
                   </td>
-                  {isAdmin && (
-                    <td className="px-4 py-3 text-right">
-                      <Button size="sm" variant="danger-outline" onClick={() => handleDelete(d._id)}>
-                        Delete
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                      <Button size="sm" variant="secondary" onClick={() => setPhotosFor(d)}>
+                        Photos
                       </Button>
-                    </td>
-                  )}
+                      {isAdmin && (
+                        <Button size="sm" variant="danger-outline" onClick={() => handleDelete(d._id)}>
+                          Delete
+                        </Button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </div>
+
+      <Modal isOpen={!!photosFor} onClose={() => setPhotosFor(null)} title={`Photos: ${photosFor?.name}`}>
+        <ImageGallery entityType="TRANSPORTER" entityId={photosFor?._id} />
+      </Modal>
 
       {isAdmin ? (
         <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New Driver">

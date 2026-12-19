@@ -19,6 +19,7 @@ const reportRoutes = require('./routes/reports');
 const auditLogRoutes = require('./routes/auditlogs');
 const truckRoutes = require('./routes/trucks');
 const transporterRoutes = require('./routes/transporters');
+const imageRoutes = require('./routes/images');
 
 function createApp() {
   const app = express();
@@ -70,6 +71,7 @@ function createApp() {
   app.use('/api/v1/auditlogs', auditLogRoutes);
   app.use('/api/v1/trucks', truckRoutes);
   app.use('/api/v1/transporters', transporterRoutes);
+  app.use('/api/v1/images', imageRoutes);
 
   // In production this server also hosts the built React app, keeping the API
   // same-origin (required by the sameSite: 'strict' auth cookies).

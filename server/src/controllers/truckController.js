@@ -3,6 +3,7 @@ const Branch = require('../models/Branch');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const auditService = require('../services/auditService');
+const imageService = require('../services/imageService');
 const { ROLES, AUDIT_ACTIONS, SOCKET_EVENTS } = require('../config/constants');
 const { emitToAdmins } = require('../config/socket');
 
@@ -154,6 +155,7 @@ const deleteTruck = asyncHandler(async (req, res) => {
   const wasPending = truck.approvalStatus === 'PENDING_APPROVAL';
 
   await truck.deleteOne();
+  await imageService.removeAllFor('TRUCK', truck._id);
 
   await auditService.log({
     entityType: 'TRUCK',

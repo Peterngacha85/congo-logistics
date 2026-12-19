@@ -2,6 +2,7 @@ const Transporter = require('../models/Transporter');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const auditService = require('../services/auditService');
+const imageService = require('../services/imageService');
 const { ROLES, AUDIT_ACTIONS, SOCKET_EVENTS } = require('../config/constants');
 const { emitToAdmins } = require('../config/socket');
 
@@ -148,6 +149,7 @@ const deleteTransporter = asyncHandler(async (req, res) => {
   const wasPending = transporter.approvalStatus === 'PENDING_APPROVAL';
 
   await transporter.deleteOne();
+  await imageService.removeAllFor('TRANSPORTER', transporter._id);
 
   await auditService.log({
     entityType: 'TRANSPORTER',

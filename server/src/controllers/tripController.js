@@ -8,6 +8,7 @@ const AuditLog = require('../models/AuditLog');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const auditService = require('../services/auditService');
+const imageService = require('../services/imageService');
 const { generateTripNumber, generateInvoiceNumber } = require('../utils/idGenerator');
 const { calculateTotals } = require('../utils/calculations');
 const { generateInvoicePdf, ensureInvoicePdf } = require('../services/invoiceService');
@@ -353,6 +354,7 @@ const deleteTrip = asyncHandler(async (req, res) => {
 
   const previousStatus = trip.status;
   await trip.deleteOne();
+  await imageService.removeAllFor('TRIP', trip._id);
 
   await auditService.log({
     entityType: 'TRIP',

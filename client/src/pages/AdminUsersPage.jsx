@@ -12,6 +12,7 @@ import Button from '../components/Common/Button'
 import Modal from '../components/Common/Modal'
 import Badge from '../components/Common/Badge'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
+import Avatar from '../components/Images/Avatar'
 
 function PendingApprovalRow({ user, branches, onApprove, onReject }) {
   const [branchId, setBranchId] = useState('')
@@ -197,7 +198,10 @@ export default function AdminUsersPage() {
               {otherUsers.map((u) => (
                 <tr key={u._id}>
                   <td className="px-4 py-3 font-medium text-slate-900">
-                    {u.firstName} {u.lastName}
+                    <div className="flex items-center gap-3">
+                      <Avatar user={u} />
+                      {u.firstName} {u.lastName}
+                    </div>
                   </td>
                   <td className="px-4 py-3">{u.email}</td>
                   <td className="px-4 py-3">

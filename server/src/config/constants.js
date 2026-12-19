@@ -81,6 +81,14 @@ const SOCKET_EVENTS = Object.freeze({
   TRANSPORTER_REJECTED: 'transporter:rejected'
 });
 
+// Which kinds of image each record type can hold.
+const IMAGE_CATEGORIES = Object.freeze({
+  TRIP: ['DELIVERY_NOTE', 'LOADING_PHOTO', 'FUEL_RECEIPT', 'PAYMENT_PROOF'],
+  TRUCK: ['TRUCK_PHOTO'],
+  TRANSPORTER: ['DRIVER_PHOTO', 'DRIVER_LICENCE'],
+  USER: ['PROFILE_PHOTO']
+});
+
 const SERVICE_FEE_RATE = 0.05;
 
 const MAX_LOGIN_ATTEMPTS = 5;
@@ -96,6 +104,7 @@ module.exports = {
   INVOICE_STATUS,
   AUDIT_ACTIONS,
   SOCKET_EVENTS,
+  IMAGE_CATEGORIES,
   SERVICE_FEE_RATE,
   MAX_LOGIN_ATTEMPTS,
   LOCK_TIME_MS

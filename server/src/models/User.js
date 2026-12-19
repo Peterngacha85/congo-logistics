@@ -34,6 +34,8 @@ const userSchema = new mongoose.Schema(
       default: USER_STATUS.ACTIVE
     },
 
+    profileImageId: { type: mongoose.Schema.Types.ObjectId, ref: 'Image', default: null },
+
     lastLogin: Date,
     loginAttempts: { type: Number, default: 0 },
     lockedUntil: Date,
@@ -63,6 +65,7 @@ userSchema.methods.toSafeJSON = function () {
     role: this.role,
     branchId: this.branchId,
     status: this.status,
+    profileImageId: this.profileImageId,
     lastLogin: this.lastLogin,
     createdAt: this.createdAt
   };

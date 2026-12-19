@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { tripService } from '../services/tripService'
+import { imageService } from '../services/imageService'
 import { auditService } from '../services/auditService'
 import { useNotification } from '../hooks/useNotification'
 import { useSocketEvent } from '../hooks/useSocket'
@@ -14,6 +15,7 @@ import AuditLog from '../components/AuditTrail/AuditLog'
 import Button from '../components/Common/Button'
 import Modal from '../components/Common/Modal'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
+import ImageGallery from '../components/Images/ImageGallery'
 
 export default function TripDetailPage() {
   const { tripId } = useParams()
@@ -25,6 +27,8 @@ export default function TripDetailPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isBusy, setIsBusy] = useState(false)
   const [modal, setModal] = useState(null) // 'approve' | 'markPaid' | 'edit'
+
+  const [imagesVersion, setImagesVersion] = useState(0)
 
   const load = (showSpinner = true) => {
     if (showSpinner) setIsLoading(true)
@@ -42,7 +46,9 @@ export default function TripDetailPage() {
   // Refresh live if this exact trip changes elsewhere (another manager tab,
   // or an admin correcting it) - ignore events for other trips.
   const refetchIfThisTrip = (payload) => {
-    if (payload?.tripId === tripId) load(false)
+    if (payload?.tripId !== tripId) return
+    load(false)
+    setImagesVersion((v) => v + 1)
   }
   useSocketEvent(SOCKET_EVENTS.TRIP_UPDATED, refetchIfThisTrip)
   useSocketEvent(SOCKET_EVENTS.TRIP_STATUS_CHANGED, refetchIfThisTrip)
@@ -83,11 +89,24 @@ export default function TripDetailPage() {
     }
   }
 
-  const handleMarkPaid = async (values) => {
+  const handleMarkPaid = async (values, proofFile) => {
     setIsBusy(true)
     try {
       await tripService.markAsPaid(tripId, values)
-      showNotification('Trip marked as paid', 'success')
+      // The payment is already recorded here, so a failed upload must not look
+      // like a failed payment - the proof can still be added from this page.
+      let proofFailed = false
+      if (proofFile) {
+        await imageService.uploadImage('TRIP', tripId, 'PAYMENT_PROOF', proofFile).catch(() => {
+          proofFailed = true
+        })
+      }
+      showNotification(
+        proofFailed
+          ? 'Payment recorded, but the proof image failed to upload. Add it again under Photos & Documents.'
+          : 'Trip marked as paid',
+        proofFailed ? 'error' : 'success'
+      )
       setModal(null)
       load()
     } catch (err) {
@@ -203,6 +222,11 @@ export default function TripDetailPage() {
             {trip.notes && (
               <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{trip.notes}</div>
             )}
+          </section>
+
+          <section className="rounded-xl bg-white p-5 shadow-sm">
+            <h2 className="mb-4 font-semibold text-slate-900">Photos & Documents</h2>
+            <ImageGallery entityType="TRIP" entityId={tripId} refreshKey={imagesVersion} />
           </section>
 
           <section className="rounded-xl bg-white p-5 shadow-sm">
