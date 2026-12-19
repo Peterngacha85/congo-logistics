@@ -139,6 +139,10 @@ export default function ReportsPage() {
         )}
       </div>
 
+      {reportData && (
+        <p className="text-sm text-slate-500">Amounts include completed trips only. Trip counts include all trips.</p>
+      )}
+
       {isGenerating && <LoadingSpinner size="lg" className="mt-8" />}
 
       {reportData?.type === 'branch' && (
@@ -167,6 +171,10 @@ export default function ReportsPage() {
               <div className="flex justify-between">
                 <dt className="text-slate-500">Mileage Expenses</dt>
                 <dd className="font-medium">{formatCurrency(reportData.summary.totalExpenses.mileage)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Service Fees (5%)</dt>
+                <dd className="font-medium">{formatCurrency(reportData.summary.totalExpenses.serviceFees)}</dd>
               </div>
               <div className="flex justify-between border-t border-slate-200 pt-2 font-semibold text-primary-700">
                 <dt>Net Profit</dt>

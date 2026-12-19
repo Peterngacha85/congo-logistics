@@ -18,9 +18,9 @@ async function getBranchSummary(branchId, dateFrom, dateTo) {
   const query = dateRangeQuery(branchId, dateFrom, dateTo);
   const trips = await Trip.find(query);
 
-  const completedOrLater = trips.filter((t) =>
-    ['COMPLETED', 'INVOICED', 'PAID'].includes(t.status)
-  );
+  // Money is only counted once a trip is finished; trip counts include all trips.
+  const isCompleted = (t) => ['COMPLETED', 'INVOICED', 'PAID'].includes(t.status);
+  const completedOrLater = trips.filter(isCompleted);
 
   const totalRevenue = completedOrLater.reduce((sum, t) => sum + (t.totalAmount || 0), 0);
   const dieselTotal = completedOrLater.reduce((sum, t) => sum + (t.dieselPerTrip || 0), 0);
@@ -39,7 +39,7 @@ async function getBranchSummary(branchId, dateFrom, dateTo) {
       byTransporter[t.transporterName] = { name: t.transporterName, trips: 0, revenue: 0 };
     }
     byTransporter[t.transporterName].trips += 1;
-    byTransporter[t.transporterName].revenue += t.totalAmount || 0;
+    if (isCompleted(t)) byTransporter[t.transporterName].revenue += t.totalAmount || 0;
   });
   const topTransporters = Object.values(byTransporter)
     .sort((a, b) => b.trips - a.trips)
