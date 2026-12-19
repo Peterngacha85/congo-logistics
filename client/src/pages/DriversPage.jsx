@@ -10,6 +10,8 @@ import Modal from '../components/Common/Modal'
 import Badge from '../components/Common/Badge'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
 import ImageGallery from '../components/Images/ImageGallery'
+import ImagePicker from '../components/Images/ImagePicker'
+import { createdNotice } from '../utils/images'
 import QuickAddDriverModal from '../components/Trips/QuickAddDriverModal'
 
 function PendingDriverRow({ driver, onApprove, onReject }) {
@@ -51,6 +53,7 @@ export default function DriversPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [images, setImages] = useState({})
   const [photosFor, setPhotosFor] = useState(null)
   const { showNotification } = useNotification()
 
@@ -75,10 +78,11 @@ export default function DriversPage() {
   const onAdminSubmit = async (values) => {
     setIsSubmitting(true)
     try {
-      await transporterService.createTransporter(values)
-      showNotification('Driver added successfully', 'success')
+      const response = await transporterService.createTransporter({ ...values, images })
+      showNotification(...createdNotice(response, 'Driver added successfully'))
       setIsCreateOpen(false)
       reset()
+      setImages({})
       fetchData()
     } catch (err) {
       showNotification(err.response?.data?.error?.message || 'Failed to add driver', 'error')
@@ -89,8 +93,8 @@ export default function DriversPage() {
 
   const onManagerSubmit = async (values) => {
     try {
-      await transporterService.createTransporter(values)
-      showNotification('Driver submitted - they will appear here once an admin approves them', 'success')
+      const response = await transporterService.createTransporter(values)
+      showNotification(...createdNotice(response, 'Driver submitted - they will appear here once an admin approves them'))
       setIsCreateOpen(false)
       fetchData()
     } catch (err) {
@@ -221,6 +225,7 @@ export default function DriversPage() {
               <label className="mb-1 block text-sm font-medium text-slate-700">License Number</label>
               <input {...register('licenseNumber')} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </div>
+            <ImagePicker categories={['DRIVER_PHOTO', 'DRIVER_LICENCE']} value={images} onChange={setImages} />
             <div className="flex justify-end gap-3">
               <Button type="button" variant="secondary" onClick={() => setIsCreateOpen(false)}>
                 Cancel

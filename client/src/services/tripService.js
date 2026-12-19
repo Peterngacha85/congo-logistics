@@ -1,9 +1,10 @@
 import api from './api'
+import { createWithImages } from './imageService'
 
 export const tripService = {
   getTrips: (filters = {}) => api.get('/trips', { params: filters }),
   getTripById: (tripId) => api.get(`/trips/${tripId}`),
-  createTrip: (tripData) => api.post('/trips', tripData),
+  createTrip: (tripData) => createWithImages('/trips', 'TRIP', tripData),
   updateTrip: (tripId, updates) => api.put(`/trips/${tripId}`, updates),
   deleteTrip: (tripId) => api.delete(`/trips/${tripId}`),
   updateStatus: (tripId, status, notes) => api.put(`/trips/${tripId}/status`, { status, notes }),

@@ -11,3 +11,20 @@ export const imageService = {
   fileUrl: (imageId) => `${api.defaults.baseURL}/images/${imageId}/file`,
   thumbnailUrl: (imageId) => `${api.defaults.baseURL}/images/${imageId}/file?size=thumb`
 }
+
+// Creates a record, then uploads any images picked in its form
+// ({ category: File[] }). Resolves with the create response plus how many failed.
+export async function createWithImages(url, entityType, { images = {}, ...data }) {
+  const response = await api.post(url, data)
+  let failedImages = 0
+  for (const [category, files] of Object.entries(images)) {
+    for (const file of files) {
+      try {
+        await imageService.uploadImage(entityType, response.data.data._id, category, file)
+      } catch {
+        failedImages += 1
+      }
+    }
+  }
+  return { ...response, failedImages }
+}

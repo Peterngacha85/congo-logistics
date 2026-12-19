@@ -13,6 +13,7 @@ import LoadingSpinner from '../Common/LoadingSpinner'
 import StatusBadge from '../Trips/StatusBadge'
 import Button from '../Common/Button'
 import Modal from '../Common/Modal'
+import { createdNotice } from '../../utils/images'
 import TripForm from '../Trips/TripForm'
 import QuickAddTruckModal from '../Trips/QuickAddTruckModal'
 import QuickAddDriverModal from '../Trips/QuickAddDriverModal'
@@ -55,10 +56,10 @@ export default function BranchManagerDashboard({ user }) {
   const handleCreateTrip = async (values) => {
     setIsSubmitting(true)
     try {
-      const { data } = await tripService.createTrip(values)
-      showNotification('Trip created successfully', 'success')
+      const response = await tripService.createTrip(values)
+      showNotification(...createdNotice(response, 'Trip created successfully'))
       setIsCreateOpen(false)
-      navigate(`/trips/${data.data._id}`)
+      navigate(`/trips/${response.data.data._id}`)
     } catch (err) {
       showNotification(err.response?.data?.error?.message || 'Failed to create trip', 'error')
     } finally {
@@ -68,8 +69,8 @@ export default function BranchManagerDashboard({ user }) {
 
   const handleTruckCreated = async (values) => {
     try {
-      await truckService.createTruck(values)
-      showNotification('Truck submitted - it will appear once an admin approves it', 'success')
+      const response = await truckService.createTruck(values)
+      showNotification(...createdNotice(response, 'Truck submitted - it will appear once an admin approves it'))
       setQuickAddOpen(null)
     } catch (err) {
       showNotification(err.response?.data?.error?.message || 'Failed to add truck', 'error')
@@ -78,8 +79,8 @@ export default function BranchManagerDashboard({ user }) {
 
   const handleDriverCreated = async (values) => {
     try {
-      await transporterService.createTransporter(values)
-      showNotification('Driver submitted - they will appear once an admin approves them', 'success')
+      const response = await transporterService.createTransporter(values)
+      showNotification(...createdNotice(response, 'Driver submitted - they will appear once an admin approves them'))
       setQuickAddOpen(null)
     } catch (err) {
       showNotification(err.response?.data?.error?.message || 'Failed to add driver', 'error')

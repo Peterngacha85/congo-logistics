@@ -11,6 +11,8 @@ import Modal from '../components/Common/Modal'
 import Badge from '../components/Common/Badge'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
 import ImageGallery from '../components/Images/ImageGallery'
+import ImagePicker from '../components/Images/ImagePicker'
+import { createdNotice } from '../utils/images'
 import QuickAddTruckModal from '../components/Trips/QuickAddTruckModal'
 
 function PendingTruckRow({ truck, onApprove, onReject }) {
@@ -51,6 +53,7 @@ export default function TrucksPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [images, setImages] = useState({})
   const [photosFor, setPhotosFor] = useState(null)
   const { showNotification } = useNotification()
 
@@ -77,10 +80,11 @@ export default function TrucksPage() {
   const onAdminSubmit = async (values) => {
     setIsSubmitting(true)
     try {
-      await truckService.createTruck(values)
-      showNotification('Truck added successfully', 'success')
+      const response = await truckService.createTruck({ ...values, images })
+      showNotification(...createdNotice(response, 'Truck added successfully'))
       setIsCreateOpen(false)
       reset()
+      setImages({})
       fetchData()
     } catch (err) {
       showNotification(err.response?.data?.error?.message || 'Failed to add truck', 'error')
@@ -91,8 +95,8 @@ export default function TrucksPage() {
 
   const onManagerSubmit = async (values) => {
     try {
-      await truckService.createTruck(values)
-      showNotification('Truck submitted - it will appear here once an admin approves it', 'success')
+      const response = await truckService.createTruck(values)
+      showNotification(...createdNotice(response, 'Truck submitted - it will appear here once an admin approves it'))
       setIsCreateOpen(false)
       fetchData()
     } catch (err) {
@@ -245,6 +249,7 @@ export default function TrucksPage() {
                 ))}
               </select>
             </div>
+            <ImagePicker categories={['TRUCK_PHOTO']} value={images} onChange={setImages} />
             <div className="flex justify-end gap-3">
               <Button type="button" variant="secondary" onClick={() => setIsCreateOpen(false)}>
                 Cancel

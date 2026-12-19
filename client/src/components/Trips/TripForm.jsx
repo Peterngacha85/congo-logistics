@@ -6,7 +6,9 @@ import { formatCurrency, toDateInputValue } from '../../utils/formatters'
 import { truckService } from '../../services/truckService'
 import { transporterService } from '../../services/transporterService'
 import { useNotification } from '../../hooks/useNotification'
+import { createdNotice } from '../../utils/images'
 import Button from '../Common/Button'
+import ImagePicker from '../Images/ImagePicker'
 import QuickAddTruckModal from './QuickAddTruckModal'
 import QuickAddDriverModal from './QuickAddDriverModal'
 
@@ -31,6 +33,7 @@ export default function TripForm({ trip = null, onSubmit, isSubmitting = false, 
   const { showNotification } = useNotification()
   const [trucks, setTrucks] = useState([])
   const [drivers, setDrivers] = useState([])
+  const [images, setImages] = useState({})
   const [quickAddOpen, setQuickAddOpen] = useState(null) // 'truck' | 'driver' | null
 
   const {
@@ -106,8 +109,8 @@ export default function TripForm({ trip = null, onSubmit, isSubmitting = false, 
 
   const handleTruckCreated = async (values) => {
     try {
-      await truckService.createTruck(values)
-      showNotification('Truck submitted - it will appear here once an admin approves it', 'success')
+      const response = await truckService.createTruck(values)
+      showNotification(...createdNotice(response, 'Truck submitted - it will appear here once an admin approves it'))
       setQuickAddOpen(null)
     } catch (err) {
       showNotification(err.response?.data?.error?.message || 'Failed to add truck', 'error')
@@ -116,8 +119,8 @@ export default function TripForm({ trip = null, onSubmit, isSubmitting = false, 
 
   const handleDriverCreated = async (values) => {
     try {
-      await transporterService.createTransporter(values)
-      showNotification('Driver submitted - they will appear here once an admin approves them', 'success')
+      const response = await transporterService.createTransporter(values)
+      showNotification(...createdNotice(response, 'Driver submitted - they will appear here once an admin approves them'))
       setQuickAddOpen(null)
     } catch (err) {
       showNotification(err.response?.data?.error?.message || 'Failed to add driver', 'error')
@@ -139,7 +142,7 @@ export default function TripForm({ trip = null, onSubmit, isSubmitting = false, 
   )
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit((values) => onSubmit(trip ? values : { ...values, images }))} className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700">Truck</label>
@@ -204,6 +207,10 @@ export default function TripForm({ trip = null, onSubmit, isSubmitting = false, 
           className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
         />
       </div>
+
+      {!trip && (
+        <ImagePicker categories={['LOADING_PHOTO', 'DELIVERY_NOTE', 'FUEL_RECEIPT']} value={images} onChange={setImages} />
+      )}
 
       <div className="rounded-lg bg-accent-100 p-4 text-sm">
         <div className="flex justify-between">

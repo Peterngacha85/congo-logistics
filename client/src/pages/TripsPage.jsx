@@ -4,6 +4,7 @@ import { tripService } from '../services/tripService'
 import { useNotification } from '../hooks/useNotification'
 import { useSocketEvent } from '../hooks/useSocket'
 import { formatCurrency, formatDate } from '../utils/formatters'
+import { createdNotice } from '../utils/images'
 import { TRIP_STATUS_LIST, SOCKET_EVENTS } from '../utils/constants'
 import StatusBadge from '../components/Trips/StatusBadge'
 import Button from '../components/Common/Button'
@@ -59,8 +60,8 @@ export default function TripsPage() {
   const handleCreate = async (values) => {
     setIsSubmitting(true)
     try {
-      await tripService.createTrip(values)
-      showNotification('Trip created successfully', 'success')
+      const response = await tripService.createTrip(values)
+      showNotification(...createdNotice(response, 'Trip created successfully'))
       setIsCreateOpen(false)
       fetchTrips()
     } catch (err) {
