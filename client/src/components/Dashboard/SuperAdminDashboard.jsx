@@ -48,10 +48,10 @@ export default function SuperAdminDashboard({ user }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatsCard label="Total Trips" value={overview?.totalTrips ?? 0} />
-        <StatsCard label="Total Revenue" value={formatCurrency(overview?.totalRevenue)} accent="secondary" />
-        <StatsCard label="Net Profit" value={formatCurrency(overview?.netProfit)} accent="secondary" />
-        <StatsCard label="Pending Approvals" value={pendingCount} accent="slate" />
+        <StatsCard label="Total Trips" to="/trips" value={overview?.totalTrips ?? 0} />
+        <StatsCard label="Total Revenue" to="/reports?run=1" value={formatCurrency(overview?.totalRevenue)} accent="secondary" />
+        <StatsCard label="Net Profit" to="/reports?run=1" value={formatCurrency(overview?.netProfit)} accent="secondary" />
+        <StatsCard label="Pending Approvals" to="/trips?status=COMPLETED" value={pendingCount} accent="slate" />
       </div>
 
       <div className="rounded-xl bg-white p-5 shadow-sm">

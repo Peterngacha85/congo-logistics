@@ -21,6 +21,7 @@ import QuickAddDriverModal from '../Trips/QuickAddDriverModal'
 export default function BranchManagerDashboard({ user }) {
   const [summary, setSummary] = useState(null)
   const [pendingApprovals, setPendingApprovals] = useState([])
+  const [pendingCount, setPendingCount] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [quickAddOpen, setQuickAddOpen] = useState(null) // 'truck' | 'driver' | null
@@ -41,6 +42,7 @@ export default function BranchManagerDashboard({ user }) {
       .then(([summaryRes, tripsRes]) => {
         setSummary(summaryRes.data.data)
         setPendingApprovals(tripsRes.data.data)
+        setPendingCount(tripsRes.data.pagination.totalRecords)
       })
       .finally(() => setIsLoading(false))
   }
@@ -114,10 +116,10 @@ export default function BranchManagerDashboard({ user }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatsCard label="Total Trips" value={summary?.summary.totalTrips ?? 0} />
-        <StatsCard label="Revenue" value={formatCurrency(summary?.summary.totalRevenue)} accent="secondary" />
-        <StatsCard label="Net Profit" value={formatCurrency(summary?.summary.netProfit)} accent="secondary" />
-        <StatsCard label="Pending Approvals" value={pendingApprovals.length} accent="slate" />
+        <StatsCard label="Total Trips" to="/trips" value={summary?.summary.totalTrips ?? 0} />
+        <StatsCard label="Revenue" to="/reports?run=1" value={formatCurrency(summary?.summary.totalRevenue)} accent="secondary" />
+        <StatsCard label="Net Profit" to="/reports?run=1" value={formatCurrency(summary?.summary.netProfit)} accent="secondary" />
+        <StatsCard label="Pending Approvals" to="/trips?status=COMPLETED" value={pendingCount} accent="slate" />
       </div>
 
       {summary?.byStatus && (

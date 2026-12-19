@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { reportService } from '../services/reportService'
 import { useAuth } from '../hooks/useAuth'
 import { useNotification } from '../hooks/useNotification'
@@ -15,10 +16,11 @@ function subDays(days) {
 
 export default function ReportsPage() {
   const { user } = useAuth()
+  const [searchParams] = useSearchParams()
   const { showNotification } = useNotification()
   const isAdmin = user.role === ROLES.SUPER_ADMIN
 
-  const [reportType, setReportType] = useState('branch-summary')
+  const [reportType, setReportType] = useState(isAdmin ? 'company' : 'branch-summary')
   const [dateFrom, setDateFrom] = useState(subDays(30))
   const [dateTo, setDateTo] = useState(new Date().toISOString().slice(0, 10))
   const [reportData, setReportData] = useState(null)
@@ -40,6 +42,11 @@ export default function ReportsPage() {
       setIsGenerating(false)
     }
   }
+
+  // Dashboard tiles link here with ?run=1 to show the last 30 days straight away.
+  useEffect(() => {
+    if (searchParams.get('run')) handleGenerate()
+  }, [])
 
   const handleExport = () => {
     reportService.exportReportCSV(reportType === 'company' ? 'company' : 'branch-summary', {
