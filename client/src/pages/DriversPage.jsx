@@ -10,6 +10,7 @@ import Modal from '../components/Common/Modal'
 import Badge from '../components/Common/Badge'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
 import ImageGallery from '../components/Images/ImageGallery'
+import Thumbnail from '../components/Images/Thumbnail'
 import ImagePicker from '../components/Images/ImagePicker'
 import { createdNotice } from '../utils/images'
 import QuickAddDriverModal from '../components/Trips/QuickAddDriverModal'
@@ -163,6 +164,7 @@ export default function DriversPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-left text-slate-500">
+                <th className="px-4 py-3 font-medium">Photo</th>
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">Phone</th>
                 <th className="px-4 py-3 font-medium">License #</th>
@@ -173,6 +175,9 @@ export default function DriversPage() {
             <tbody className="divide-y divide-slate-100">
               {drivers.map((d) => (
                 <tr key={d._id}>
+                  <td className="px-4 py-2">
+                    <Thumbnail imageId={d.photoId} label={d.name} onClick={() => setPhotosFor(d)} />
+                  </td>
                   <td className="px-4 py-3 font-medium text-slate-900">{d.name}</td>
                   <td className="px-4 py-3">{d.phone || '-'}</td>
                   <td className="px-4 py-3">{d.licenseNumber || '-'}</td>
@@ -207,7 +212,7 @@ export default function DriversPage() {
       </div>
 
       <Modal isOpen={!!photosFor} onClose={() => setPhotosFor(null)} title={`Photos: ${photosFor?.name}`}>
-        <ImageGallery entityType="TRANSPORTER" entityId={photosFor?._id} />
+        <ImageGallery entityType="TRANSPORTER" entityId={photosFor?._id} onChange={refetchSilently} />
       </Modal>
 
       {isAdmin ? (

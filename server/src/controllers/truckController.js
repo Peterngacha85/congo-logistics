@@ -27,7 +27,7 @@ const listTrucks = asyncHandler(async (req, res) => {
   }
 
   const trucks = await Truck.find(query).sort({ createdAt: -1 });
-  res.json({ success: true, data: trucks });
+  res.json({ success: true, data: await imageService.withPhotoIds(trucks, 'TRUCK', 'TRUCK_PHOTO') });
 });
 
 // POST /trucks - any authenticated user. Admin submissions are auto-approved;

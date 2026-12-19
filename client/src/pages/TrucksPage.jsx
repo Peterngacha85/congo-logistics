@@ -11,6 +11,7 @@ import Modal from '../components/Common/Modal'
 import Badge from '../components/Common/Badge'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
 import ImageGallery from '../components/Images/ImageGallery'
+import Thumbnail from '../components/Images/Thumbnail'
 import ImagePicker from '../components/Images/ImagePicker'
 import { createdNotice } from '../utils/images'
 import QuickAddTruckModal from '../components/Trips/QuickAddTruckModal'
@@ -166,6 +167,7 @@ export default function TrucksPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-left text-slate-500">
+                <th className="px-4 py-3 font-medium">Photo</th>
                 <th className="px-4 py-3 font-medium">Truck #</th>
                 <th className="px-4 py-3 font-medium">Trailer</th>
                 {isAdmin && <th className="px-4 py-3 font-medium">Branch</th>}
@@ -176,6 +178,9 @@ export default function TrucksPage() {
             <tbody className="divide-y divide-slate-100">
               {trucks.map((t) => (
                 <tr key={t._id}>
+                  <td className="px-4 py-2">
+                    <Thumbnail imageId={t.photoId} label={t.truckNumber} onClick={() => setPhotosFor(t)} />
+                  </td>
                   <td className="px-4 py-3 font-medium text-slate-900">{t.truckNumber}</td>
                   <td className="px-4 py-3">{t.trailerNumber || '-'}</td>
                   {isAdmin && <td className="px-4 py-3">{branchName(t.branchId)}</td>}
@@ -210,7 +215,7 @@ export default function TrucksPage() {
       </div>
 
       <Modal isOpen={!!photosFor} onClose={() => setPhotosFor(null)} title={`Photos: ${photosFor?.truckNumber}`}>
-        <ImageGallery entityType="TRUCK" entityId={photosFor?._id} />
+        <ImageGallery entityType="TRUCK" entityId={photosFor?._id} onChange={refetchSilently} />
       </Modal>
 
       {isAdmin ? (

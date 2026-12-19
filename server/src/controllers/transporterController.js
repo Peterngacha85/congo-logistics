@@ -33,7 +33,7 @@ const listTransporters = asyncHandler(async (req, res) => {
   }
 
   const transporters = await Transporter.find(query).sort({ createdAt: -1 });
-  res.json({ success: true, data: transporters });
+  res.json({ success: true, data: await imageService.withPhotoIds(transporters, 'TRANSPORTER', 'DRIVER_PHOTO') });
 });
 
 // POST /transporters - any authenticated user. Admin submissions are

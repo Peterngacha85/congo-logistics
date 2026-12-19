@@ -75,4 +75,19 @@ async function removeAllFor(entityType, entityId) {
   }
 }
 
-module.exports = { uploadBuffer, destroyFile, fetchFile, removeImage, removeAllFor };
+// Adds `photoId` (the record's first photo of that category, or null) to each
+// record, using one query for the whole list.
+async function withPhotoIds(records, entityType, category) {
+  const images = await Image.find({ entityType, category, entityId: { $in: records.map((r) => r._id) } })
+    .sort({ createdAt: 1 })
+    .select('entityId')
+    .lean();
+  const photoIds = new Map();
+  images.forEach((image) => {
+    const key = String(image.entityId);
+    if (!photoIds.has(key)) photoIds.set(key, image._id);
+  });
+  return records.map((r) => ({ ...r.toObject(), photoId: photoIds.get(String(r._id)) || null }));
+}
+
+module.exports = { withPhotoIds, uploadBuffer, destroyFile, fetchFile, removeImage, removeAllFor };
