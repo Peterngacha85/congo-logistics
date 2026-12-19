@@ -14,6 +14,9 @@ jest.mock('../src/models/Trip', () => mockModel());
 jest.mock('../src/models/Truck', () => mockModel());
 jest.mock('../src/models/Transporter', () => mockModel());
 jest.mock('../src/models/User', () => mockModel());
+jest.mock('../src/utils/session', () => ({
+  getSessionUser: async (token) => require('jsonwebtoken').verify(token, process.env.JWT_SECRET)
+}));
 jest.mock('../src/services/auditService', () => ({ log: jest.fn() }));
 jest.mock('../src/services/imageService', () => ({
   uploadBuffer: jest.fn(),

@@ -12,6 +12,7 @@ import Button from '../components/Common/Button'
 import Modal from '../components/Common/Modal'
 import Badge from '../components/Common/Badge'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
+import EditManagerModal from '../components/Users/EditManagerModal'
 import Avatar from '../components/Images/Avatar'
 
 function PendingApprovalRow({ user, branches, onApprove, onReject }) {
@@ -66,6 +67,7 @@ export default function AdminUsersPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [editingUser, setEditingUser] = useState(null)
   const [showAdmins, setShowAdmins] = useState(false)
   const { showNotification } = useNotification()
 
@@ -108,6 +110,17 @@ export default function AdminUsersPage() {
       showNotification(err.response?.data?.error?.message || 'Failed to create user', 'error')
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  const handleEdit = async (userId, updates) => {
+    try {
+      await userService.updateUser(userId, updates)
+      showNotification('Branch manager updated', 'success')
+      setEditingUser(null)
+      fetchData(false)
+    } catch (err) {
+      showNotification(err.response?.data?.error?.message || 'Failed to update user', 'error')
     }
   }
 
@@ -210,9 +223,14 @@ export default function AdminUsersPage() {
                   <td className="px-4 py-3">{u.status}</td>
                   <td className="px-4 py-3 text-right">
                     {u.role === 'BRANCH_MANAGER' && u.status !== 'INACTIVE' && (
-                      <Button size="sm" variant="danger-outline" onClick={() => handleDeactivate(u._id)}>
-                        Deactivate
-                      </Button>
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" variant="secondary" onClick={() => setEditingUser(u)}>
+                          Edit
+                        </Button>
+                        <Button size="sm" variant="danger-outline" onClick={() => handleDeactivate(u._id)}>
+                          Deactivate
+                        </Button>
+                      </div>
                     )}
                   </td>
                 </tr>
@@ -221,6 +239,13 @@ export default function AdminUsersPage() {
           </table>
         )}
       </div>
+
+      <EditManagerModal
+        user={editingUser}
+        branches={branches}
+        onSubmit={handleEdit}
+        onClose={() => setEditingUser(null)}
+      />
 
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New Branch Manager">
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">

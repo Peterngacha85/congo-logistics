@@ -1,5 +1,6 @@
 const { Server } = require('socket.io');
-const { verifyToken, ACCESS_COOKIE } = require('../utils/tokens');
+const { ACCESS_COOKIE } = require('../utils/tokens');
+const { getSessionUser } = require('../utils/session');
 const { ROLES } = require('./constants');
 
 // Minimal "name=value; name2=value2" cookie header parser - avoids pulling in
@@ -32,7 +33,7 @@ function userRoom(userId) {
 
 // Auth handshake mirrors requireAuth: reads the same HTTP-only access-token
 // cookie the REST API uses, so a logged-in browser tab gets a socket for free.
-function authenticateSocket(socket, next) {
+async function authenticateSocket(socket, next) {
   try {
     const rawCookie = socket.handshake.headers.cookie;
     if (!rawCookie) return next(new Error('No authentication token provided'));
@@ -41,14 +42,8 @@ function authenticateSocket(socket, next) {
     const token = cookies[ACCESS_COOKIE];
     if (!token) return next(new Error('No authentication token provided'));
 
-    const decoded = verifyToken(token);
-    if (decoded.type === 'refresh') return next(new Error('Invalid session token'));
-
-    socket.user = {
-      userId: decoded.userId,
-      role: decoded.role,
-      branchId: decoded.branchId
-    };
+    const { userId, role, branchId } = await getSessionUser(token);
+    socket.user = { userId, role, branchId };
     next();
   } catch (error) {
     next(new Error('Invalid or expired session'));

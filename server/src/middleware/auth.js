@@ -1,8 +1,9 @@
-const { verifyToken, ACCESS_COOKIE } = require('../utils/tokens');
+const { ACCESS_COOKIE } = require('../utils/tokens');
+const { getSessionUser } = require('../utils/session');
 const ApiError = require('../utils/ApiError');
 const { ROLES } = require('../config/constants');
 
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const token = req.cookies?.[ACCESS_COOKIE] || req.headers.authorization?.split(' ')[1];
 
   if (!token) {
@@ -10,25 +11,11 @@ function requireAuth(req, res, next) {
   }
 
   try {
-    const decoded = verifyToken(token);
-    if (decoded.type === 'refresh') {
-      return next(ApiError.unauthorized('INVALID_TOKEN', 'Invalid session token'));
-    }
-    req.user = {
-      userId: decoded.userId,
-      email: decoded.email,
-      firstName: decoded.firstName,
-      lastName: decoded.lastName,
-      role: decoded.role,
-      branchId: decoded.branchId
-    };
-    next();
+    req.user = await getSessionUser(token);
   } catch (error) {
-    if (error.name === 'TokenExpiredError') {
-      return next(ApiError.unauthorized('TOKEN_EXPIRED', 'Session expired. Please log in again'));
-    }
-    return next(ApiError.unauthorized('INVALID_TOKEN', 'Invalid session token'));
+    return next(error);
   }
+  next();
 }
 
 function requireRole(...roles) {

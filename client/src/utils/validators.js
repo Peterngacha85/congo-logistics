@@ -68,3 +68,8 @@ export const managerSchema = z.object({
     .regex(/[0-9]/, 'Must include a number'),
   branchId: z.string().min(1, 'Branch is required')
 })
+
+// Same rules as creating a manager, except a blank password keeps the current one.
+export const editManagerSchema = managerSchema.extend({
+  password: managerSchema.shape.password.or(z.literal(''))
+})

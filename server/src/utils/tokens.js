@@ -8,7 +8,8 @@ function signAccessToken(user) {
       firstName: user.firstName,
       lastName: user.lastName,
       role: user.role,
-      branchId: user.branchId ? user.branchId.toString() : null
+      branchId: user.branchId ? user.branchId.toString() : null,
+      tokenVersion: user.tokenVersion || 0
     },
     process.env.JWT_SECRET,
     { expiresIn: Number(process.env.JWT_EXPIRE_TIME) || 86400 }

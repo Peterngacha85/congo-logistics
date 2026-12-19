@@ -1,7 +1,9 @@
+const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Branch = require('../models/Branch');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
+const { validateEmail, validatePassword } = require('../utils/credentials');
 const auditService = require('../services/auditService');
 const { ROLES, AUDIT_ACTIONS, USER_STATUS, SOCKET_EVENTS } = require('../config/constants');
 const { emitToAdmins, emitToUser } = require('../config/socket');
@@ -32,12 +34,31 @@ const getUser = asyncHandler(async (req, res) => {
   res.json({ success: true, data: user.toSafeJSON() });
 });
 
-// PUT /users/:userId (Super Admin only)
+// PUT /users/:userId (Super Admin only). Email and password can be changed for
+// branch managers only: Super Admin credentials come from the environment (see
+// config/bootstrapAdmin.js) and would be overwritten on the next restart.
 const updateUser = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.userId);
   if (!user || user.isDeleted) throw ApiError.notFound('USER_NOT_FOUND', 'User not found');
 
-  const editableFields = ['firstName', 'lastName', 'phone', 'role', 'branchId', 'status'];
+  const { password } = req.body;
+  const isManager = user.role === ROLES.BRANCH_MANAGER;
+  if (!isManager && (password || req.body.email !== undefined)) {
+    throw ApiError.badRequest('ADMIN_CREDENTIALS_LOCKED', 'Super Admin login details are managed in the server settings');
+  }
+
+  if (req.body.email !== undefined) {
+    validateEmail(req.body.email);
+    req.body.email = req.body.email.trim().toLowerCase();
+    if (await User.findOne({ email: req.body.email, _id: { $ne: user._id } })) {
+      throw ApiError.conflict('EMAIL_EXISTS', 'Email already exists');
+    }
+  }
+  if (isManager && req.body.branchId !== undefined && !(await Branch.findById(req.body.branchId || null))) {
+    throw ApiError.badRequest('INVALID_BRANCH', 'Branch does not exist');
+  }
+
+  const editableFields = ['firstName', 'lastName', 'email', 'phone', 'role', 'branchId', 'status'];
   const changes = {};
   editableFields.forEach((field) => {
     if (req.body[field] !== undefined && String(req.body[field]) !== String(user[field])) {
@@ -45,6 +66,16 @@ const updateUser = asyncHandler(async (req, res) => {
       user[field] = req.body[field];
     }
   });
+
+  if (password) {
+    validatePassword(password, user.email);
+    user.password = await bcrypt.hash(password, 10);
+    user.passwordLastChanged = new Date();
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // ends every existing session
+    user.refreshTokens = [];
+    user.loginAttempts = 0;
+    user.lockedUntil = undefined;
+  }
 
   await user.save();
 
@@ -54,7 +85,7 @@ const updateUser = asyncHandler(async (req, res) => {
     action: AUDIT_ACTIONS.UPDATE,
     user: req.user,
     branchId: user.branchId,
-    description: `User ${user.email} updated`,
+    description: `User ${user.email} updated${password ? ' (password changed)' : ''}`,
     changes
   });
 

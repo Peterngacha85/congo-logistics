@@ -4,6 +4,7 @@ const Branch = require('../models/Branch');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const auditService = require('../services/auditService');
+const { validateEmail, validatePassword } = require('../utils/credentials');
 const { verifyAndIssueTokens } = require('../utils/loginHelper');
 const { AUDIT_ACTIONS, ROLES, USER_STATUS, SOCKET_EVENTS } = require('../config/constants');
 const { emitToAdmins } = require('../config/socket');
@@ -16,21 +17,6 @@ const {
   REFRESH_COOKIE
 } = require('../utils/tokens');
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
-
-function validatePassword(password, email) {
-  if (!PASSWORD_REGEX.test(password)) {
-    throw ApiError.badRequest(
-      'WEAK_PASSWORD',
-      'Password must be at least 8 characters and include uppercase, lowercase, and a number'
-    );
-  }
-  if (email && password.toLowerCase().includes(email.toLowerCase().split('@')[0])) {
-    throw ApiError.badRequest('WEAK_PASSWORD', 'Password cannot contain your email address');
-  }
-}
-
 // POST /auth/register (Super Admin only) - creates BRANCH_MANAGER accounts only.
 // SUPER_ADMIN has no registration route; it is bootstrapped from .env (see
 // config/bootstrapAdmin.js) and logs in via POST /admin/auth/login instead.
@@ -40,9 +26,7 @@ const register = asyncHandler(async (req, res) => {
   if (!firstName || !lastName || !email || !password || !branchId) {
     throw ApiError.badRequest('MISSING_FIELDS', 'firstName, lastName, email, password, and branchId are required');
   }
-  if (!EMAIL_REGEX.test(email)) {
-    throw ApiError.badRequest('INVALID_EMAIL', 'Invalid email format');
-  }
+  validateEmail(email);
   validatePassword(password, email);
 
   const existing = await User.findOne({ email: email.toLowerCase() });
@@ -91,9 +75,7 @@ const signup = asyncHandler(async (req, res) => {
   if (!firstName || !lastName || !email || !password) {
     throw ApiError.badRequest('MISSING_FIELDS', 'firstName, lastName, email, and password are required');
   }
-  if (!EMAIL_REGEX.test(email)) {
-    throw ApiError.badRequest('INVALID_EMAIL', 'Invalid email format');
-  }
+  validateEmail(email);
   validatePassword(password, email);
 
   const existing = await User.findOne({ email: email.toLowerCase() });
