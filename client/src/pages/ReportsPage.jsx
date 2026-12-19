@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { reportService } from '../services/reportService'
+import { branchService } from '../services/branchService'
 import { useAuth } from '../hooks/useAuth'
 import { useNotification } from '../hooks/useNotification'
 import { formatCurrency } from '../utils/formatters'
@@ -21,6 +22,8 @@ export default function ReportsPage() {
   const isAdmin = user.role === ROLES.SUPER_ADMIN
 
   const [reportType, setReportType] = useState(isAdmin ? 'company' : 'branch-summary')
+  const [branches, setBranches] = useState([])
+  const [branchId, setBranchId] = useState(user.branchId || '')
   const [dateFrom, setDateFrom] = useState(subDays(30))
   const [dateTo, setDateTo] = useState(new Date().toISOString().slice(0, 10))
   const [reportData, setReportData] = useState(null)
@@ -33,7 +36,7 @@ export default function ReportsPage() {
         const { data } = await reportService.getCompanyOverview(dateFrom, dateTo)
         setReportData({ type: 'company', ...data.data })
       } else {
-        const { data } = await reportService.getBranchSummary(user.branchId, dateFrom, dateTo)
+        const { data } = await reportService.getBranchSummary(branchId, dateFrom, dateTo)
         setReportData({ type: 'branch', ...data.data })
       }
     } catch {
@@ -43,6 +46,18 @@ export default function ReportsPage() {
     }
   }
 
+  // Managers are pinned to their own branch; a Super Admin picks one.
+  useEffect(() => {
+    if (!isAdmin) return
+    branchService
+      .getBranches()
+      .then(({ data }) => {
+        setBranches(data.data)
+        setBranchId((current) => current || data.data[0]?._id || '')
+      })
+      .catch(() => showNotification('Failed to load branches', 'error'))
+  }, [isAdmin])
+
   // Dashboard tiles link here with ?run=1 to show the last 30 days straight away.
   useEffect(() => {
     if (searchParams.get('run')) handleGenerate()
@@ -50,7 +65,7 @@ export default function ReportsPage() {
 
   const handleExport = () => {
     reportService.exportReportCSV(reportType === 'company' ? 'company' : 'branch-summary', {
-      branchId: reportType === 'company' ? undefined : user.branchId,
+      branchId: reportType === 'company' ? undefined : branchId,
       dateFrom,
       dateTo
     })
@@ -72,6 +87,26 @@ export default function ReportsPage() {
             {isAdmin && <option value="company">Company Overview</option>}
           </select>
         </div>
+        {isAdmin && reportType === 'branch-summary' && (
+          <div>
+            <label htmlFor="report-branch" className="mb-1 block text-xs font-medium text-slate-500">
+              Branch
+            </label>
+            <select
+              id="report-branch"
+              value={branchId}
+              onChange={(e) => setBranchId(e.target.value)}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            >
+              {branches.length === 0 && <option value="">No branches</option>}
+              {branches.map((b) => (
+                <option key={b._id} value={b._id}>
+                  {b.branchName}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-500">From</label>
           <input
@@ -90,7 +125,11 @@ export default function ReportsPage() {
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
-        <Button onClick={handleGenerate} isLoading={isGenerating}>
+        <Button
+          onClick={handleGenerate}
+          isLoading={isGenerating}
+          disabled={reportType === 'branch-summary' && !branchId}
+        >
           Generate Report
         </Button>
         {reportData && (
@@ -105,7 +144,9 @@ export default function ReportsPage() {
       {reportData?.type === 'branch' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-xl bg-white p-5 shadow-sm">
-            <h2 className="mb-4 font-semibold text-slate-900">Summary</h2>
+            <h2 className="mb-4 font-semibold text-slate-900">
+              Summary{reportData.branch && `: ${reportData.branch.branchName}`}
+            </h2>
             <dl className="flex flex-col gap-2 text-sm">
               <div className="flex justify-between">
                 <dt className="text-slate-500">Total Trips</dt>
