@@ -32,11 +32,11 @@ auditLogSchema.index({ entityType: 1, action: 1 });
 auditLogSchema.index({ timestamp: 1 });
 
 // Immutability: audit logs are insert-only. Block update/delete at the model level.
-auditLogSchema.pre(['updateOne', 'updateMany', 'findOneAndUpdate'], function (next) {
-  next(new Error('AuditLog records are immutable and cannot be updated'));
+auditLogSchema.pre(['updateOne', 'updateMany', 'findOneAndUpdate'], function () {
+  throw new Error('AuditLog records are immutable and cannot be updated');
 });
-auditLogSchema.pre(['deleteOne', 'deleteMany', 'findOneAndDelete'], function (next) {
-  next(new Error('AuditLog records are immutable and cannot be deleted'));
+auditLogSchema.pre(['deleteOne', 'deleteMany', 'findOneAndDelete'], function () {
+  throw new Error('AuditLog records are immutable and cannot be deleted');
 });
 
 module.exports = mongoose.model('AuditLog', auditLogSchema);
