@@ -8,6 +8,7 @@ import { createdNotice } from '../utils/images'
 import { TRIP_STATUS_LIST, SOCKET_EVENTS } from '../utils/constants'
 import StatusBadge from '../components/Trips/StatusBadge'
 import Button from '../components/Common/Button'
+import Thumbnail from '../components/Images/Thumbnail'
 import Modal from '../components/Common/Modal'
 import TripForm from '../components/Trips/TripForm'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
@@ -126,8 +127,18 @@ export default function TripsPage() {
                       {trip.tripNumber}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">{trip.truckNumber}</td>
-                  <td className="px-4 py-3">{trip.transporterName}</td>
+                  <td className="px-4 py-2">
+                    <div className="flex items-center gap-3">
+                      <Thumbnail imageId={trip.truckPhotoId} label={trip.truckNumber} />
+                      {trip.truckNumber}
+                    </div>
+                  </td>
+                  <td className="px-4 py-2">
+                    <div className="flex items-center gap-3">
+                      <Thumbnail imageId={trip.driverPhotoId} label={trip.transporterName} />
+                      {trip.transporterName}
+                    </div>
+                  </td>
                   <td className="px-4 py-3">{formatDate(trip.dateLoaded)}</td>
                   <td className="px-4 py-3">{formatCurrency(trip.totalAmount)}</td>
                   <td className="px-4 py-3">

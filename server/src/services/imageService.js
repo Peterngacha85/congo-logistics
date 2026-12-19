@@ -75,10 +75,10 @@ async function removeAllFor(entityType, entityId) {
   }
 }
 
-// Adds `photoId` (the record's first photo of that category, or null) to each
-// record, using one query for the whole list.
-async function withPhotoIds(records, entityType, category) {
-  const images = await Image.find({ entityType, category, entityId: { $in: records.map((r) => r._id) } })
+// Maps each record id to its first photo of that category, using one query for
+// the whole list.
+async function findPhotoIds(entityIds, entityType, category) {
+  const images = await Image.find({ entityType, category, entityId: { $in: entityIds.filter(Boolean) } })
     .sort({ createdAt: 1 })
     .select('entityId')
     .lean();
@@ -87,7 +87,33 @@ async function withPhotoIds(records, entityType, category) {
     const key = String(image.entityId);
     if (!photoIds.has(key)) photoIds.set(key, image._id);
   });
+  return photoIds;
+}
+
+async function withPhotoIds(records, entityType, category) {
+  const photoIds = await findPhotoIds(records.map((r) => r._id), entityType, category);
   return records.map((r) => ({ ...r.toObject(), photoId: photoIds.get(String(r._id)) || null }));
 }
 
-module.exports = { withPhotoIds, uploadBuffer, destroyFile, fetchFile, removeImage, removeAllFor };
+// Adds the photos of each trip's truck and driver.
+async function withTripPhotoIds(trips) {
+  const [truckPhotos, driverPhotos] = await Promise.all([
+    findPhotoIds(trips.map((t) => t.truckId), 'TRUCK', 'TRUCK_PHOTO'),
+    findPhotoIds(trips.map((t) => t.transporterId), 'TRANSPORTER', 'DRIVER_PHOTO')
+  ]);
+  return trips.map((t) => ({
+    ...t.toObject(),
+    truckPhotoId: truckPhotos.get(String(t.truckId)) || null,
+    driverPhotoId: driverPhotos.get(String(t.transporterId)) || null
+  }));
+}
+
+module.exports = {
+  withPhotoIds,
+  withTripPhotoIds,
+  uploadBuffer,
+  destroyFile,
+  fetchFile,
+  removeImage,
+  removeAllFor
+};

@@ -15,6 +15,7 @@ import AuditLog from '../components/AuditTrail/AuditLog'
 import Button from '../components/Common/Button'
 import Modal from '../components/Common/Modal'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
+import Thumbnail from '../components/Images/Thumbnail'
 import ImageGallery from '../components/Images/ImageGallery'
 
 export default function TripDetailPage() {
@@ -28,6 +29,7 @@ export default function TripDetailPage() {
   const [isBusy, setIsBusy] = useState(false)
   const [modal, setModal] = useState(null) // 'approve' | 'markPaid' | 'edit'
 
+  const [photosFor, setPhotosFor] = useState(null) // { entityType, entityId, name }
   const [imagesVersion, setImagesVersion] = useState(0)
 
   const load = (showSpinner = true) => {
@@ -191,6 +193,34 @@ export default function TripDetailPage() {
         <div className="lg:col-span-2 flex flex-col gap-6">
           <section className="rounded-xl bg-white p-5 shadow-sm">
             <h2 className="mb-4 font-semibold text-slate-900">Trip Details</h2>
+            <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {trip.truckId && (
+                <div className="flex items-center gap-3">
+                  <Thumbnail
+                    imageId={trip.truckPhotoId}
+                    label={trip.truckNumber}
+                    onClick={() => setPhotosFor({ entityType: 'TRUCK', entityId: trip.truckId, name: trip.truckNumber })}
+                  />
+                  <div className="text-sm">
+                    <p className="text-slate-500">Truck</p>
+                    <p className="font-medium text-slate-900">{trip.truckNumber}</p>
+                  </div>
+                </div>
+              )}
+              {trip.transporterId && (
+                <div className="flex items-center gap-3">
+                  <Thumbnail
+                    imageId={trip.driverPhotoId}
+                    label={trip.transporterName}
+                    onClick={() => setPhotosFor({ entityType: 'TRANSPORTER', entityId: trip.transporterId, name: trip.transporterName })}
+                  />
+                  <div className="text-sm">
+                    <p className="text-slate-500">Driver</p>
+                    <p className="font-medium text-slate-900">{trip.transporterName}</p>
+                  </div>
+                </div>
+              )}
+            </div>
             <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
               <div>
                 <dt className="text-slate-500">Loading Point</dt>
@@ -298,6 +328,13 @@ export default function TripDetailPage() {
         onSubmit={handleMarkPaid}
         isSubmitting={isBusy}
       />
+      <Modal isOpen={!!photosFor} onClose={() => setPhotosFor(null)} title={`Photos: ${photosFor?.name}`}>
+        <ImageGallery
+          entityType={photosFor?.entityType}
+          entityId={photosFor?.entityId}
+          onChange={() => load(false)}
+        />
+      </Modal>
       <Modal isOpen={modal === 'edit'} onClose={() => setModal(null)} title="Edit Trip">
         <TripForm trip={trip} onSubmit={handleEdit} isSubmitting={isBusy} onCancel={() => setModal(null)} />
       </Modal>

@@ -85,7 +85,7 @@ const listTrips = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: trips,
+    data: await imageService.withTripPhotoIds(trips),
     pagination: {
       currentPage: pageNum,
       totalPages: Math.ceil(total / limitNum) || 1,
@@ -109,7 +109,7 @@ const getTrip = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     data: {
-      ...trip.toObject(),
+      ...(await imageService.withTripPhotoIds([trip]))[0],
       auditTrail
     }
   });
