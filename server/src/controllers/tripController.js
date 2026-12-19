@@ -10,7 +10,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const auditService = require('../services/auditService');
 const { generateTripNumber, generateInvoiceNumber } = require('../utils/idGenerator');
 const { calculateTotals } = require('../utils/calculations');
-const { generateInvoicePdf } = require('../services/invoiceService');
+const { generateInvoicePdf, ensureInvoicePdf } = require('../services/invoiceService');
 const {
   ROLES,
   TRIP_STATUS,
@@ -534,11 +534,10 @@ const downloadInvoice = asyncHandler(async (req, res) => {
     throw ApiError.notFound('INVOICE_NOT_FOUND', 'Invoice not found');
   }
 
-  const path = require('path');
-  const fs = require('fs');
-  const absolutePath = path.join(__dirname, '..', '..', 'invoices', path.basename(trip.invoicePath));
+  const invoice = await Invoice.findOne({ tripId: trip._id, pdfPath: trip.invoicePath });
+  const absolutePath = invoice && (await ensureInvoicePdf(invoice));
 
-  if (!fs.existsSync(absolutePath)) {
+  if (!absolutePath) {
     throw ApiError.notFound('INVOICE_NOT_FOUND', 'Invoice file not found');
   }
 

@@ -22,6 +22,10 @@ const transporterRoutes = require('./routes/transporters');
 
 function createApp() {
   const app = express();
+  const isProd = process.env.NODE_ENV === 'production';
+
+  // Number of proxies in front of the app, so rate limiting sees each visitor's own IP.
+  if (isProd) app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 2);
 
   app.use(helmet());
   app.use(
@@ -56,8 +60,6 @@ function createApp() {
     });
   });
 
-  app.use('/invoices', express.static(path.join(__dirname, '..', 'invoices')));
-
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/admin/auth', adminAuthRoutes);
   app.use('/api/v1/trips', tripRoutes);
@@ -68,6 +70,14 @@ function createApp() {
   app.use('/api/v1/auditlogs', auditLogRoutes);
   app.use('/api/v1/trucks', truckRoutes);
   app.use('/api/v1/transporters', transporterRoutes);
+
+  // In production this server also hosts the built React app, keeping the API
+  // same-origin (required by the sameSite: 'strict' auth cookies).
+  if (isProd) {
+    const clientDist = path.join(__dirname, '..', '..', 'client', 'dist');
+    app.use(express.static(clientDist));
+    app.get(/^\/(?!api\/|assets\/)/, (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

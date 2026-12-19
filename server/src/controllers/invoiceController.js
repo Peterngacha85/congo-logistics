@@ -1,9 +1,8 @@
-const path = require('path');
-const fs = require('fs');
 const Invoice = require('../models/Invoice');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { ROLES } = require('../config/constants');
+const { ensureInvoicePdf } = require('../services/invoiceService');
 
 // GET /invoices
 const listInvoices = asyncHandler(async (req, res) => {
@@ -119,8 +118,8 @@ const downloadInvoice = asyncHandler(async (req, res) => {
     throw ApiError.notFound('INVOICE_FILE_NOT_FOUND', 'Invoice PDF not found');
   }
 
-  const absolutePath = path.join(__dirname, '..', '..', 'invoices', path.basename(invoice.pdfPath));
-  if (!fs.existsSync(absolutePath)) {
+  const absolutePath = await ensureInvoicePdf(invoice);
+  if (!absolutePath) {
     throw ApiError.notFound('INVOICE_FILE_NOT_FOUND', 'Invoice PDF not found');
   }
 

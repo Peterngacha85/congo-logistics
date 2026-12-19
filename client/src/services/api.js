@@ -1,7 +1,11 @@
 import axios from 'axios'
 
+// In production the API is served from the same origin as this app.
+export const API_URL =
+  import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api/v1' : 'http://localhost:5000/api/v1')
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1',
+  baseURL: API_URL,
   withCredentials: true
 })
 

@@ -1,8 +1,9 @@
 import { io } from 'socket.io-client'
+import { API_URL } from './api'
 
-// VITE_API_URL is like http://localhost:5000/api/v1 - the socket server lives
+// API_URL is like http://localhost:5000/api/v1 - the socket server lives
 // at the bare origin, not under /api/v1.
-const SOCKET_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\/api\/v1\/?$/, '')
+const SOCKET_URL = API_URL.replace(/\/api\/v1\/?$/, '') || window.location.origin
 
 let socket = null
 

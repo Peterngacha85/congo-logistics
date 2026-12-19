@@ -5,7 +5,7 @@ const { connectDatabase } = require('./config/database');
 const { ensureSuperAdmins } = require('./config/bootstrapAdmin');
 const { initSocket } = require('./config/socket');
 
-const PORT = process.env.API_PORT || 5000;
+const PORT = process.env.PORT || process.env.API_PORT || 5000;
 
 async function start() {
   await connectDatabase();

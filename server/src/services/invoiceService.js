@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
+const Trip = require('../models/Trip');
+const User = require('../models/User');
 
 const INVOICES_DIR = path.join(__dirname, '..', '..', 'invoices');
 
@@ -72,4 +74,21 @@ async function generateInvoicePdf({ invoice, trip, approverName }) {
   return `/invoices/${filename}`;
 }
 
-module.exports = { generateInvoicePdf, INVOICES_DIR };
+// Returns the PDF's path on disk, re-rendering it from the database if the file
+// is gone (hosts like Render wipe the local disk on every deploy/restart).
+async function ensureInvoicePdf(invoice) {
+  const absolutePath = path.join(INVOICES_DIR, path.basename(invoice.pdfPath));
+  if (fs.existsSync(absolutePath)) return absolutePath;
+
+  const trip = await Trip.findById(invoice.tripId);
+  if (!trip) return null;
+  const approver = await User.findById(invoice.pdfGeneratedBy);
+  const pdfPath = await generateInvoicePdf({
+    invoice,
+    trip,
+    approverName: approver ? `${approver.firstName || ''} ${approver.lastName || ''}`.trim() : ''
+  });
+  return path.join(INVOICES_DIR, path.basename(pdfPath));
+}
+
+module.exports = { generateInvoicePdf, ensureInvoicePdf, INVOICES_DIR };
