@@ -8,6 +8,7 @@ import { useSocketEvent } from '../hooks/useSocket'
 import { ROLES, SOCKET_EVENTS } from '../utils/constants'
 import Button from '../components/Common/Button'
 import Modal from '../components/Common/Modal'
+import EditRecordModal from '../components/Common/EditRecordModal'
 import Badge from '../components/Common/Badge'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
 import ImageGallery from '../components/Images/ImageGallery'
@@ -55,6 +56,7 @@ export default function TrucksPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [images, setImages] = useState({})
+  const [editing, setEditing] = useState(null)
   const [photosFor, setPhotosFor] = useState(null)
   const { showNotification } = useNotification()
 
@@ -123,6 +125,17 @@ export default function TrucksPage() {
       fetchData(false)
     } catch (err) {
       showNotification(err.response?.data?.error?.message || 'Failed to reject truck', 'error')
+    }
+  }
+
+  const handleEdit = async (id, values) => {
+    try {
+      await truckService.updateTruck(id, values)
+      showNotification('Truck updated', 'success')
+      setEditing(null)
+      fetchData(false)
+    } catch (err) {
+      showNotification(err.response?.data?.error?.message || 'Failed to update truck', 'error')
     }
   }
 
@@ -201,6 +214,11 @@ export default function TrucksPage() {
                         Photos
                       </Button>
                       {isAdmin && (
+                        <Button size="sm" variant="secondary" onClick={() => setEditing(t)}>
+                          Edit
+                        </Button>
+                      )}
+                      {isAdmin && (
                         <Button size="sm" variant="danger-outline" onClick={() => handleDelete(t._id)}>
                           Delete
                         </Button>
@@ -213,6 +231,28 @@ export default function TrucksPage() {
           </table>
         )}
       </div>
+
+      <EditRecordModal
+        title="Edit Truck"
+        record={editing}
+        fields={[
+          { name: 'truckNumber', label: 'Truck Number', required: true },
+          { name: 'trailerNumber', label: 'Trailer Number' },
+          { name: 'make', label: 'Make' },
+          { name: 'model', label: 'Model' },
+          { name: 'licensePlate', label: 'License Plate' },
+          {
+            name: 'branchId',
+            label: 'Branch',
+            options: [
+              { value: '', label: 'Company-wide' },
+              ...branches.map((b) => ({ value: b._id, label: b.branchName }))
+            ]
+          }
+        ]}
+        onSubmit={handleEdit}
+        onClose={() => setEditing(null)}
+      />
 
       <Modal isOpen={!!photosFor} onClose={() => setPhotosFor(null)} title={`Photos: ${photosFor?.truckNumber}`}>
         <ImageGallery entityType="TRUCK" entityId={photosFor?._id} onChange={refetchSilently} />

@@ -89,6 +89,12 @@ const updateTruck = asyncHandler(async (req, res) => {
   const truck = await Truck.findById(req.params.truckId);
   if (!truck) throw ApiError.notFound('TRUCK_NOT_FOUND', 'Truck not found');
 
+  // Blank means company-wide.
+  if (req.body.branchId !== undefined) req.body.branchId = req.body.branchId || null;
+  if (req.body.branchId && !(await Branch.findById(req.body.branchId))) {
+    throw ApiError.badRequest('INVALID_BRANCH', 'Branch does not exist');
+  }
+
   const editableFields = [
     'truckNumber',
     'trailerNumber',
@@ -102,8 +108,12 @@ const updateTruck = asyncHandler(async (req, res) => {
     'branchId',
     'status'
   ];
+  const changes = {};
   editableFields.forEach((field) => {
-    if (req.body[field] !== undefined) truck[field] = req.body[field];
+    if (req.body[field] !== undefined && String(req.body[field] ?? '') !== String(truck[field] ?? '')) {
+      changes[field] = { oldValue: truck[field], newValue: req.body[field] };
+      truck[field] = req.body[field];
+    }
   });
 
   await truck.save();
@@ -114,7 +124,8 @@ const updateTruck = asyncHandler(async (req, res) => {
     action: AUDIT_ACTIONS.UPDATE,
     user: req.user,
     branchId: truck.branchId,
-    description: `Truck ${truck.truckNumber} updated`
+    description: `Truck ${truck.truckNumber} updated`,
+    changes
   });
 
   res.json({ success: true, message: 'Truck updated successfully', data: truck });

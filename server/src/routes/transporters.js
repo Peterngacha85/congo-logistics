@@ -9,7 +9,7 @@ router.use(requireAuth);
 
 router.get('/', transporterController.listTransporters);
 router.post('/', transporterController.createTransporter);
-router.put('/:transporterId', requireRole(ROLES.SUPER_ADMIN), transporterController.updateTransporter);
+router.put('/:transporterId', transporterController.updateTransporter);
 router.put('/:transporterId/approve', requireRole(ROLES.SUPER_ADMIN), transporterController.approveTransporter);
 router.delete('/:transporterId', requireRole(ROLES.SUPER_ADMIN), transporterController.deleteTransporter);
 

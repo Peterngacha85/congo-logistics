@@ -5,6 +5,7 @@ const Transporter = require('../models/Transporter');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
+const { sameId, getPermissions } = require('../utils/permissions');
 const auditService = require('../services/auditService');
 const imageService = require('../services/imageService');
 const { ROLES, TRIP_STATUS, AUDIT_ACTIONS, SOCKET_EVENTS, IMAGE_CATEGORIES } = require('../config/constants');
@@ -13,32 +14,6 @@ const { emitToAdminsAndBranch } = require('../config/socket');
 const MAX_IMAGES_PER_CATEGORY = 10;
 
 const MODELS = { TRIP: Trip, TRUCK: Truck, TRANSPORTER: Transporter, USER: User };
-
-const sameId = (a, b) => !!a && !!b && String(a) === String(b);
-
-// Mirrors who can already see / submit each kind of record: trips are scoped to
-// the branch, trucks and drivers follow their list endpoints' visibility rule.
-function getPermissions(user, entityType, entity) {
-  if (user.role === ROLES.SUPER_ADMIN) return { canView: true, canUpload: true };
-
-  if (entityType === 'TRIP') {
-    const own = sameId(entity.branchId, user.branchId);
-    return { canView: own, canUpload: own };
-  }
-  if (entityType === 'USER') {
-    const self = sameId(entity._id, user.userId);
-    return { canView: self || sameId(entity.branchId, user.branchId), canUpload: self };
-  }
-
-  const branchIds = entityType === 'TRUCK' ? [entity.branchId].filter(Boolean) : entity.branchIds;
-  const isCreator = sameId(entity.createdBy, user.userId);
-  const isApproved = entity.approvalStatus === 'APPROVED';
-  const inBranch = branchIds.some((id) => sameId(id, user.branchId));
-  return {
-    canView: isCreator || (isApproved && (inBranch || branchIds.length === 0)),
-    canUpload: isCreator || (isApproved && inBranch)
-  };
-}
 
 function getUploadCategories(entityType, entity, canUpload) {
   if (!canUpload) return [];
@@ -64,11 +39,11 @@ async function loadEntity(req, entityType, entityId) {
   const entity = await MODELS[entityType].findById(entityId);
   if (!entity || entity.isDeleted) throw ApiError.notFound('RECORD_NOT_FOUND', 'Record not found');
 
-  const permissions = getPermissions(req.user, entityType, entity);
-  if (!permissions.canView) {
+  const { canView, canEdit } = getPermissions(req.user, entityType, entity);
+  if (!canView) {
     throw ApiError.forbidden('CROSS_BRANCH_ACCESS', "You don't have access to this data");
   }
-  return { entity, ...permissions };
+  return { entity, canUpload: canEdit };
 }
 
 async function loadImage(req) {

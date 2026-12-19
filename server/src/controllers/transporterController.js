@@ -1,6 +1,8 @@
 const Transporter = require('../models/Transporter');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
+const { getPermissions } = require('../utils/permissions');
+const { validateOptionalEmail } = require('../utils/credentials');
 const auditService = require('../services/auditService');
 const imageService = require('../services/imageService');
 const { ROLES, AUDIT_ACTIONS, SOCKET_EVENTS } = require('../config/constants');
@@ -33,7 +35,11 @@ const listTransporters = asyncHandler(async (req, res) => {
   }
 
   const transporters = await Transporter.find(query).sort({ createdAt: -1 });
-  res.json({ success: true, data: await imageService.withPhotoIds(transporters, 'TRANSPORTER', 'DRIVER_PHOTO') });
+  const data = await imageService.withPhotoIds(transporters, 'TRANSPORTER', 'DRIVER_PHOTO');
+  res.json({
+    success: true,
+    data: data.map((t) => ({ ...t, canEdit: getPermissions(req.user, 'TRANSPORTER', t).canEdit }))
+  });
 });
 
 // POST /transporters - any authenticated user. Admin submissions are
@@ -45,6 +51,8 @@ const createTransporter = asyncHandler(async (req, res) => {
   if (!name) {
     throw ApiError.badRequest('MISSING_FIELDS', 'name is required');
   }
+
+  validateOptionalEmail(email);
 
   const isAdmin = req.user.role === ROLES.SUPER_ADMIN;
   const resolvedBranchIds = isAdmin ? branchIds || [] : [req.user.branchId];
@@ -80,26 +88,27 @@ const createTransporter = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, message: 'Driver added successfully', data: transporter });
 });
 
-// PUT /transporters/:transporterId (Super Admin only)
+// PUT /transporters/:transporterId - Super Admin, or a manager for their own
+// branch's drivers. Payment details, branches and status stay admin-only.
 const updateTransporter = asyncHandler(async (req, res) => {
   const transporter = await Transporter.findById(req.params.transporterId);
   if (!transporter) throw ApiError.notFound('TRANSPORTER_NOT_FOUND', 'Driver not found');
 
-  const editableFields = [
-    'name',
-    'phone',
-    'email',
-    'licenseNumber',
-    'city',
-    'region',
-    'bankName',
-    'bankAccount',
-    'mobileMoneyNumber',
-    'branchIds',
-    'status'
-  ];
+  if (!getPermissions(req.user, 'TRANSPORTER', transporter).canEdit) {
+    throw ApiError.forbidden('INSUFFICIENT_PERMISSION', "You don't have permission to edit this driver");
+  }
+  validateOptionalEmail(req.body.email);
+
+  const editableFields = ['name', 'phone', 'email', 'licenseNumber', 'city', 'region'];
+  if (req.user.role === ROLES.SUPER_ADMIN) {
+    editableFields.push('bankName', 'bankAccount', 'mobileMoneyNumber', 'branchIds', 'status');
+  }
+  const changes = {};
   editableFields.forEach((field) => {
-    if (req.body[field] !== undefined) transporter[field] = req.body[field];
+    if (req.body[field] !== undefined && String(req.body[field] ?? '') !== String(transporter[field] ?? '')) {
+      changes[field] = { oldValue: transporter[field], newValue: req.body[field] };
+      transporter[field] = req.body[field];
+    }
   });
 
   await transporter.save();
@@ -109,7 +118,9 @@ const updateTransporter = asyncHandler(async (req, res) => {
     entityId: transporter._id,
     action: AUDIT_ACTIONS.UPDATE,
     user: req.user,
-    description: `Driver/Transporter ${transporter.name} updated`
+    branchId: transporter.branchIds[0] || null,
+    description: `Driver/Transporter ${transporter.name} updated`,
+    changes
   });
 
   res.json({ success: true, message: 'Driver updated successfully', data: transporter });

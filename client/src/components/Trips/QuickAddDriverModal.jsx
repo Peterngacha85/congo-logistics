@@ -30,6 +30,10 @@ export default function QuickAddDriverModal({ isOpen, onClose, onCreated }) {
           <input {...register('phone')} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
         </div>
         <div>
+          <label className="mb-1 block text-sm font-medium text-slate-700">Email (optional)</label>
+          <input type="email" {...register('email')} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
           <label className="mb-1 block text-sm font-medium text-slate-700">License Number</label>
           <input {...register('licenseNumber')} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
         </div>

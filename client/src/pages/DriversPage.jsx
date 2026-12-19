@@ -7,6 +7,7 @@ import { useSocketEvent } from '../hooks/useSocket'
 import { ROLES, SOCKET_EVENTS } from '../utils/constants'
 import Button from '../components/Common/Button'
 import Modal from '../components/Common/Modal'
+import EditRecordModal from '../components/Common/EditRecordModal'
 import Badge from '../components/Common/Badge'
 import LoadingSpinner from '../components/Common/LoadingSpinner'
 import ImageGallery from '../components/Images/ImageGallery'
@@ -55,6 +56,7 @@ export default function DriversPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [images, setImages] = useState({})
+  const [editing, setEditing] = useState(null)
   const [photosFor, setPhotosFor] = useState(null)
   const { showNotification } = useNotification()
 
@@ -124,6 +126,17 @@ export default function DriversPage() {
     }
   }
 
+  const handleEdit = async (id, values) => {
+    try {
+      await transporterService.updateTransporter(id, values)
+      showNotification('Driver updated', 'success')
+      setEditing(null)
+      fetchData(false)
+    } catch (err) {
+      showNotification(err.response?.data?.error?.message || 'Failed to update driver', 'error')
+    }
+  }
+
   const handleDelete = async (transporterId) => {
     if (!window.confirm('Delete this driver?')) return
     try {
@@ -167,6 +180,7 @@ export default function DriversPage() {
                 <th className="px-4 py-3 font-medium">Photo</th>
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">Phone</th>
+                <th className="px-4 py-3 font-medium">Email</th>
                 <th className="px-4 py-3 font-medium">License #</th>
                 <th className="px-4 py-3 font-medium">Approval</th>
                 <th className="px-4 py-3 font-medium"></th>
@@ -180,6 +194,7 @@ export default function DriversPage() {
                   </td>
                   <td className="px-4 py-3 font-medium text-slate-900">{d.name}</td>
                   <td className="px-4 py-3">{d.phone || '-'}</td>
+                  <td className="px-4 py-3">{d.email || '-'}</td>
                   <td className="px-4 py-3">{d.licenseNumber || '-'}</td>
                   <td className="px-4 py-3">
                     <Badge
@@ -197,6 +212,11 @@ export default function DriversPage() {
                       <Button size="sm" variant="secondary" onClick={() => setPhotosFor(d)}>
                         Photos
                       </Button>
+                      {d.canEdit && (
+                        <Button size="sm" variant="secondary" onClick={() => setEditing(d)}>
+                          Edit
+                        </Button>
+                      )}
                       {isAdmin && (
                         <Button size="sm" variant="danger-outline" onClick={() => handleDelete(d._id)}>
                           Delete
@@ -210,6 +230,19 @@ export default function DriversPage() {
           </table>
         )}
       </div>
+
+      <EditRecordModal
+        title="Edit Driver"
+        record={editing}
+        fields={[
+          { name: 'name', label: 'Full Name', required: true },
+          { name: 'phone', label: 'Phone' },
+          { name: 'email', label: 'Email', type: 'email' },
+          { name: 'licenseNumber', label: 'License Number' }
+        ]}
+        onSubmit={handleEdit}
+        onClose={() => setEditing(null)}
+      />
 
       <Modal isOpen={!!photosFor} onClose={() => setPhotosFor(null)} title={`Photos: ${photosFor?.name}`}>
         <ImageGallery entityType="TRANSPORTER" entityId={photosFor?._id} onChange={refetchSilently} />
@@ -225,6 +258,10 @@ export default function DriversPage() {
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Phone</label>
               <input {...register('phone')} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">Email (optional)</label>
+              <input type="email" {...register('email')} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">License Number</label>

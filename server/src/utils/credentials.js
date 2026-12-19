@@ -21,4 +21,9 @@ function validatePassword(password, email) {
   }
 }
 
-module.exports = { validateEmail, validatePassword };
+// For optional contact emails: blank is allowed and clears the value.
+function validateOptionalEmail(email) {
+  if (email) validateEmail(typeof email === 'string' ? email.trim() : email);
+}
+
+module.exports = { validateEmail, validateOptionalEmail, validatePassword };
